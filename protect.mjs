@@ -16,7 +16,7 @@ for (const path of fs
         "'sha256-" + createHash("sha256").update(x[1]).digest("base64") + "'",
     );
   const csp =
-    "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' " +
+    "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src https://www.google.com; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' " +
     hashes.join(" ");
   fs.writeFileSync(
     f,
@@ -33,12 +33,7 @@ for (const path of fs
   )
     urls.push(path.replace("index.html", ""));
 }
-fs.writeFileSync(
-  "out/robots.txt",
-  base
-    ? "User-agent: *\nAllow: /\nSitemap: " + base + "/sitemap.xml"
-    : "User-agent: *\nDisallow: /",
-);
+fs.writeFileSync("out/robots.txt","User-agent: *\nDisallow: /\n")
 if (base)
   fs.writeFileSync(
     "out/sitemap.xml",

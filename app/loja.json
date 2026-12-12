@@ -1,0 +1,19 @@
+{
+  "horarios": {
+    "domingo": "",
+    "segunda": "",
+    "terca": "",
+    "quarta": "",
+    "quinta": "",
+    "sexta": "",
+    "sabado": ""
+  },
+  "excecoes": {},
+  "telefone": "",
+  "formasPagamento": [],
+  "garantia": "",
+  "anosLoja": "",
+  "google": { "nota": "", "total": "", "url": "", "avaliacoes": [] },
+  "equipe": [],
+  "fotos": { "fachada": null, "equipe": null, "oficina": null }
+}

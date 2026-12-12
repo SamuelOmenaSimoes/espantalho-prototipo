@@ -4,16 +4,17 @@ import { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  MapPin,
   Menu,
   X,
   MessageCircle,
   Copy,
-  Camera,
-  Navigation,
 } from "lucide-react";
-import { pages, address, maps, waze, brands, services } from "./data";
-import gsap from "gsap";
+import { pages, brands, services } from "./data";
+import { Search, Makers, Workshop, Location, chat, external } from "./sales";
+import { Trust, LocationMap, StoreInfo, ServiceInfo } from "./details";
+import { serviceImages } from "./data";
+import { Media, RealImage } from "./media";
+
 const nav = [
   "pneus",
   "rodas",
@@ -31,9 +32,14 @@ const names = [
   "Como chegar",
 ];
 const slides = [
-  ["hero", "Performance em", "cada quilômetro", "Explorar pneus", "pneus"],
-  ["rim", "Seu estilo em", "cada detalhe", "Explorar rodas", "rodas"],
-  ["tread", "Precisão em", "cada curva", "Ver serviços", "servicos"],
+  ["gt3", "Performance em", "cada quilômetro", "Explorar pneus", "pneus"],
+  ["roda-porsche", "Seu estilo em", "cada detalhe", "Explorar rodas", "rodas"],
+  ["pista", "Precisão em", "cada curva", "Ver serviços", "servicos"],
+];
+const mobileSlides = [
+  ["gt3-mobile", "Pneus e rodas", "em Manaus"],
+  ["roda-porsche-mobile", "Rodas de", "liga leve"],
+  ["pista-mobile", "Alinhamento e", "troca de óleo"],
 ];
 const gallery = [
   "Passeio",
@@ -47,26 +53,41 @@ const gallery = [
 ];
 const pics = [9, 10, 11, 13, 14, 23, "rim", "hero"];
 const link = (s: string) => "/" + s + "/";
-function Logo() {
+function Logo({ lazy = false }: { lazy?: boolean }) {
   return (
     <a href="/">
       <img
         className="logo"
-        src="/logo.jpg"
+        loading={lazy ? "lazy" : "eager"}
+        src="/logo.webp"
+        width={400}
+        height={140}
         alt="Espantalho – Loja Djalma Batista"
       />
     </a>
   );
 }
-function Quote({ item, initial }: { item: string; initial: number }) {
+function Quote({
+  item,
+  initial,
+  value,
+}: {
+  item: string;
+  initial: number;
+  value: string;
+}) {
   const [mode, set] = useState(initial),
-    [info, I] = useState(""),
+    [info, I] = useState(value),
     [qty, Q] = useState(""),
     [extra, E] = useState(""),
     [copied, C] = useState(false);
   const tire = item.startsWith("Pneu"),
     service = !tire && !item.startsWith("Rodas");
-  const msg = [
+  const [added, add] = useState<string[]>([]);
+  const choices = ["Pneus", "Rodas", ...services.map((s) => s[1])].filter(
+    (n) => !item.startsWith(n),
+  );
+  const single = [
     "Olá, Espantalho Djalma Batista! Vim pelo site.",
     "Gostaria de consultar " + item + ".",
     info && (tire && !mode ? "Medida: " : "Veículo: ") + info,
@@ -76,9 +97,16 @@ function Quote({ item, initial }: { item: string; initial: number }) {
       "Preciso de ajuda com a medida. Posso enviar uma foto?",
     extra,
     "Podem confirmar valores, disponibilidade e horário de atendimento?",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean);
+  const msg = added.length
+    ? [
+        single[0],
+        "Gostaria de cotar os seguintes itens:",
+        "1. " + [item, ...single.slice(2, -1)].join(" — "),
+        ...added.map((v, i) => i + 2 + ". " + v),
+        single[single.length - 1],
+      ].join("\n")
+    : single.join("\n");
   return (
     <>
       <div className="eyebrow">Orçamento • Djalma Batista</div>
@@ -90,8 +118,9 @@ function Quote({ item, initial }: { item: string; initial: number }) {
               key={t}
               aria-pressed={mode === i}
               onClick={() => {
+                if (i === mode) return;
                 set(i);
-                I("");
+                I(i === initial ? value : "");
               }}
             >
               {t}
@@ -138,6 +167,30 @@ function Quote({ item, initial }: { item: string; initial: number }) {
           }
         />
       </label>
+      <details className="extras">
+        <summary>
+          Adicionar itens {added.length > 0 && "(" + added.length + ")"}
+        </summary>
+        <fieldset>
+          <legend>Incluir na mesma cotação</legend>
+          {choices.map((n) => (
+            <label key={n}>
+              <input
+                type="checkbox"
+                checked={added.includes(n)}
+                onChange={(e) =>
+                  add(
+                    e.target.checked
+                      ? [...added, n]
+                      : added.filter((v) => v !== n),
+                  )
+                }
+              />
+              {n}
+            </label>
+          ))}
+        </fieldset>
+      </details>
       <details>
         <summary>Revisar mensagem</summary>
         <p className="review">{msg}</p>
@@ -176,6 +229,14 @@ function Quote({ item, initial }: { item: string; initial: number }) {
   );
 }
 export default function Site({ id }: { id: string }) {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const m = matchMedia("(max-width:700px)");
+    const update = () => setCompact(m.matches);
+    update();
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, []);
   const [hours, H] = useState("");
   useEffect(() => {
     H(status());
@@ -190,7 +251,9 @@ export default function Site({ id }: { id: string }) {
   const [initial, init] = useState(0),
     [rev, R] = useState(0);
   const dlg = useRef<HTMLDialogElement>(null);
-  const quote = (q = "Pneus", start = 0) => {
+  const [preset, setPreset] = useState("");
+  const quote = (q = "Pneus", start = 0, value = "") => {
+    setPreset(value);
     init(start);
     R((r) => r + 1);
     U(q);
@@ -240,37 +303,139 @@ export default function Site({ id }: { id: string }) {
   }, [slide, id, paused, menu]);
   useEffect(() => {
     if (!id && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const tween = gsap.fromTo(
-        ".intro h1",
-        { opacity: 0.2, y: 14 },
-        { opacity: 1, y: 0, duration: 0.65 },
-      );
+      let alive = true;
+      let cancel = () => {};
+      if (slide !== 0 || performance.now() > 3500)
+        import("gsap").then(({ gsap }) => {
+          if (!alive) return;
+          const tween = gsap.fromTo(
+            ".intro h1",
+            { opacity: 0.3, y: 10 },
+            { opacity: 1, y: 0, duration: 0.18 },
+          );
+          cancel = () => {
+            tween.kill();
+          };
+        });
       return () => {
-        tween.kill();
+        alive = false;
+        cancel();
       };
     }
   }, [slide, id]);
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>("#principal");
+    const services = nav?.querySelector<HTMLDetailsElement>("details");
+    const close = () => {
+      M(false);
+      if (services) services.open = false;
+    };
+    const outside = (e: Event) => {
+      if (!(e.target as Element)?.closest?.("header")) close();
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (services?.open) {
+        services.open = false;
+        services.querySelector("summary")?.focus();
+      } else if (menu) {
+        close();
+        document.querySelector<HTMLButtonElement>(".toggle")?.focus();
+      }
+    };
+    if (menu) nav?.querySelector("a")?.focus();
+    document.addEventListener("keydown", esc);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [menu]);
+  useEffect(() => {
+    function track(e: MouseEvent) {
+      const el = (e.target as Element)?.closest?.("a,button");
+      if (!el) return;
+      const href = el.getAttribute("href") || "";
+      const action = href.startsWith("https://wa.me/")
+        ? "whatsapp"
+        : href.startsWith("https://www.google.com/maps/")
+          ? "google_maps"
+          : href.startsWith("https://www.waze.com/")
+            ? "waze"
+            : el.hasAttribute("data-copy-address")
+              ? "copiar_endereco"
+              : "";
+      if (!action) return;
+      const w = window as Window & {
+        gtag?: (...args: unknown[]) => void;
+        dataLayer?: Record<string, string>[];
+      };
+      const payload = { acao: action, pagina: location.pathname };
+      if (typeof w.gtag === "function")
+        w.gtag("event", "contato_loja", payload);
+      else if (Array.isArray(w.dataLayer))
+        w.dataLayer.push({ event: "contato_loja", ...payload });
+    }
+    document.addEventListener("click", track, true);
+    return () => document.removeEventListener("click", track, true);
+  }, []);
   const show = (i: number) => {
     P(i);
     dlg.current?.showModal();
   };
   return (
     <>
+      <a className="skip" href="#conteudo">
+        Pular para o conteúdo
+      </a>
       <header className={id || sticky || menu ? "solid" : ""}>
         <Logo />
-        <nav className={menu ? "open" : ""}>
-          {nav.map((s, i) => (
-            <a key={s} href={link(s)}>
-              {names[i]}
-            </a>
-          ))}
+        <nav
+          id="principal"
+          aria-label="Menu principal"
+          className={menu ? "open" : ""}
+        >
+          {nav.map((s, i) =>
+            s === "servicos" ? (
+              <details className="navServices" key={s}>
+                <summary>Serviços</summary>
+                <div>
+                  <a href="/servicos/">Todos os serviços</a>
+                  {services.map(([k, n]) => (
+                    <a key={k} href={"/servicos/" + k + "/"}>
+                      {n}
+                    </a>
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <a
+                key={s}
+                aria-current={id === s ? "page" : undefined}
+                href={link(s)}
+              >
+                {names[i]}
+              </a>
+            ),
+          )}
         </nav>
-        <button className="chat" onClick={() => quote(subject)}>
+        <a
+          className="chat"
+          {...external}
+          href={chat(
+            subject === "atendimento"
+              ? "Gostaria de falar com a equipe."
+              : "Gostaria de consultar " + subject + ".",
+          )}
+        >
           <MessageCircle size={18} />
           WhatsApp
-        </button>
+        </a>
         <button
-          aria-label="Menu"
+          aria-controls="principal"
+          aria-label={menu ? "Fechar menu" : "Menu"}
           aria-expanded={menu}
           className="toggle"
           onClick={() => M(!menu)}
@@ -278,7 +443,7 @@ export default function Site({ id }: { id: string }) {
           {menu ? <X /> : <Menu />}
         </button>
       </header>
-      <main>
+      <main id="conteudo">
         {!id ? (
           <section
             className={"hero" + (paused ? " paused" : "")}
@@ -289,30 +454,61 @@ export default function Site({ id }: { id: string }) {
             }}
           >
             {slides.map(([src], i) => (
-              <img
-                key={src}
-                className={"heroPic" + (i === slide ? " active" : "")}
-                alt=""
-                src={"/" + src + ".webp"}
-                fetchPriority={i ? "low" : "high"}
-              />
+              <picture key={src}>
+                <source
+                  media="(max-width: 700px)"
+                  width={810}
+                  height={1440}
+                  srcSet={"/" + mobileSlides[i][0] + ".webp"}
+                />
+                <img
+                  className={"heroPic" + (i === slide ? " active" : "")}
+                  alt={
+                    [
+                      "Porsche 911 GT3 preto com faixa dourada sobre o capô",
+                      "Roda prateada de cinco raios com o brasão da Porsche",
+                      "Porsche 911 branco de competição fazendo uma curva em Road Atlanta",
+                    ][i]
+                  }
+                  aria-hidden={i !== slide}
+                  width={1920}
+                  height={1080}
+                  src={"/" + src + ".webp"}
+                  fetchPriority={i ? "low" : "high"}
+                />
+              </picture>
             ))}
+            <button className="skip" onClick={() => stop(!paused)}>
+              {paused ? "Retomar slides" : "Pausar slides"}
+            </button>
             <div className="intro">
-              <div className="eyebrow">Djalma Batista • Manaus, AM</div>
+              <div className="eyebrow">
+                <span className="wideText">Djalma Batista • Manaus, AM</span>
+                <span className="compactText">Espantalho · Djalma Batista</span>
+              </div>
               <h1>
-                {a}
-                <br />
-                {b}
-                <em>.</em>
+                <span className="wideText">
+                  {a}
+                  <br />
+                  {b}
+                  <em>.</em>
+                </span>
+                <span className="compactText">
+                  {mobileSlides[slide][1]}
+                  <br />
+                  {mobileSlides[slide][2]}
+                </span>
               </h1>
               <div className="heroLinks">
-                <a className="explore" href={link(url)}>
+                <a className="explore btn ghost" href={link(url)}>
                   {label}
                 </a>
                 <button
-                  className="request"
+                  className="request btn"
                   onClick={() =>
-                    quote(["Pneus", "Rodas", "Serviços automotivos"][slide])
+                    slide === 2
+                      ? window.location.assign("/orcamento/")
+                      : quote(slide === 0 ? "Pneus" : "Rodas")
                   }
                 >
                   Solicitar orçamento
@@ -322,18 +518,20 @@ export default function Site({ id }: { id: string }) {
           </section>
         ) : (
           <section className="mast">
-            <img
-              alt=""
-              src={
-                "/" +
-                (wheel
-                  ? "rim"
-                  : tire
-                    ? "tread"
-                    : id === "galeria"
+            <Media
+              above
+              name={
+                service
+                  ? serviceImages[service[0]]
+                  : id === "servicos"
+                    ? "23"
+                    : wheel
                       ? "rim"
-                      : "hero") +
-                ".webp"
+                      : tire
+                        ? "tread"
+                        : id === "galeria"
+                          ? "tread"
+                          : "hero"
               }
             />
             <div>
@@ -350,63 +548,106 @@ export default function Site({ id }: { id: string }) {
                 )}{" "}
                 / Djalma Batista
               </div>
-              <h1>
-                {title}
-                <em>.</em>
-              </h1>
+              <h1>{title}</h1>
               {!["privacidade", "termos"].includes(id) && <p>{desc}</p>}
-              {(wheel ||
-                tire ||
-                service ||
-                id === "contato" ||
-                id === "nossa-loja") && (
+              {(wheel || tire || service) && (
                 <button className="btn" onClick={() => quote(subject)}>
                   {tire
                     ? "Cotar pneus"
                     : wheel
                       ? "Cotar rodas"
-                      : "Falar com a equipe"}
+                      : "Solicitar orçamento"}
                 </button>
+              )}
+              {(id === "contato" || id === "nossa-loja") && (
+                <a
+                  className="btn talk"
+                  {...external}
+                  href={chat("Gostaria de falar com a equipe.")}
+                >
+                  Falar com a equipe
+                </a>
               )}
             </div>
           </section>
         )}
+        {!id && <Trust />}
+        {service && <ServiceInfo slug={service[0]} />}
+        {id === "nossa-loja" && (
+          <>
+            <RealImage slot="fachada" />
+            <StoreInfo />
+            <RealImage slot="equipe" />
+          </>
+        )}
         {["privacidade", "termos"].includes(id) && (
           <section className="wrap">
             <p>{desc}</p>
+            {id === "termos" && (
+              <div className="credits">
+                <h2>Créditos das fotos</h2>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_wheel_up_(50325456517).jpg">Porsche 911 wheel up</a> — Osajus Photography · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (Wikimedia Commons, recortes para celular e desktop).
+                </p>
+                <p>
+                  Fotos ilustrativas de outros locais, redimensionadas e
+                  convertidas para WebP com enquadramento responsivo. Cada foto
+                  mantém a licença indicada.
+                </p>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:2021_Black_Porsche_911_GT3_992_HCC21.jpg">
+                    2021 Black Porsche 911 GT3 992 HCC21
+                  </a>{" "}
+                  — MrWalkr ·{" "}
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+                    CC BY-SA 4.0
+                  </a>{" "}
+                  (Wikimedia Commons, recortes para celular e desktop).
+                </p>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:Porsche_wheel.jpg">
+                    Porsche wheel
+                  </a>{" "}
+                  — © Achim Raschka /{" "}
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+                    CC BY-SA 4.0
+                  </a>{" "}
+                  (via Wikimedia Commons). Recortes para celular e desktop.
+                </p>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:Car_tires.jpg">
+                    At the Tire Store
+                  </a>{" "}
+                  — Angie ·{" "}
+                  <a href="https://creativecommons.org/licenses/by/2.0/">
+                    CC BY 2.0
+                  </a>
+                </p>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:Wheel_alignment_on_a_Ford_Focus_1.jpg">
+                    Wheel alignment on a Ford Focus 1
+                  </a>{" "}
+                  — Photograph by Mike Peel (
+                  <a href="https://www.mikepeel.net/">www.mikepeel.net</a>) ·{" "}
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+                    CC BY-SA 4.0
+                  </a>
+                </p>
+              </div>
+            )}
           </section>
         )}
+        {(!id || id === "pneus") && <Search onQuote={quote} />}
         {!id && (
           <>
-            <section className="story" aria-labelledby="unit">
-              <div>
-                <div className="eyebrow">Espantalho Pneus</div>
-                <h2 id="unit">
-                  Av. Djalma Batista, 369<em>.</em>
-                </h2>
-                <p>Parque Dez de Novembro · Manaus, AM</p>
-              </div>
-              <div className="unitLinks">
-                <a href="/nossa-loja/">Conheça a unidade</a>
-                <a href={maps} target="_blank" rel="noopener noreferrer">
-                  <MapPin size={18} />
-                  Traçar rota
-                </a>
-              </div>
-            </section>
-            <section className="collection">
-              <h2>
-                Pneus e rodas<em>.</em>
-              </h2>
+            <Makers />
+            <section className="collection" aria-label="Pneus e rodas">
+              <h2>Pneus e rodas</h2>
               <p>Explore as linhas e consulte a disponibilidade na unidade.</p>
               <div className="pair">
                 {["Pneus", "Rodas"].map((v, i) => (
                   <a key={v} href={link(nav[i])}>
-                    <img
-                      loading="lazy"
-                      src={i ? "/rim.webp" : "/tread.webp"}
-                      alt=""
-                    />
+                    <Media name={i ? 14 : "pneus-reais"} />
                     <h2>
                       {v}
                       <small>Explorar coleção</small>
@@ -417,39 +658,14 @@ export default function Site({ id }: { id: string }) {
             </section>
           </>
         )}
-        {(id === "pneus" || id === "orcamento") && (
+        {id === "orcamento" && (
           <section className="finder">
-            <h2>
-              {id === "pneus"
-                ? "Como prefere consultar?"
-                : "O que você procura?"}
-            </h2>
+            <h2>O que você procura?</h2>
             <div>
-              {(id === "pneus"
-                ? ["Sei a medida", "Sei o veículo", "Preciso de ajuda"]
-                : ["Pneus", "Rodas", "Alinhamento", "Troca de óleo"]
-              ).map((v, i) => (
-                <button
-                  key={v}
-                  onClick={() =>
-                    id === "pneus" ? quote("Pneus", i) : quote(v)
-                  }
-                >
-                  <span>
-                    {v}
-                    {id === "pneus" && (
-                      <small>
-                        {
-                          [
-                            "Ex. 205/55 R16",
-                            "Modelo e ano",
-                            "Onde ver a medida",
-                          ][i]
-                        }
-                      </small>
-                    )}
-                  </span>
-                  <ChevronRight size={20} />
+              {["Pneus", "Rodas", ...services.map((s) => s[1])].map((v) => (
+                <button key={v} onClick={() => quote(v)}>
+                  {v}
+                  <ChevronRight />
                 </button>
               ))}
             </div>
@@ -462,7 +678,13 @@ export default function Site({ id }: { id: string }) {
             <div className="grid">
               {brands.map((v, i) => (
                 <a href={link("pneus/" + v.toLowerCase())} key={v}>
-                  <img src={"/" + (i + 2) + ".webp"} alt={v} />
+                  <img
+                    width={1280}
+                    height={827}
+                    loading="lazy"
+                    src={"/" + (i + 2) + ".webp"}
+                    alt={"Pneu e marca " + v}
+                  />
                   <span>
                     Ver {v}
                     <ChevronRight size={18} />
@@ -474,7 +696,13 @@ export default function Site({ id }: { id: string }) {
         )}
         {brand >= 0 && (
           <section className="brandDetail">
-            <img src={"/" + (brand + 2) + ".webp"} alt={brands[brand]} />
+            <img
+              width={1280}
+              height={827}
+              loading="lazy"
+              src={"/" + (brand + 2) + ".webp"}
+              alt={"Pneu da marca " + brands[brand]}
+            />
             <div>
               <div className="eyebrow">{brands[brand]}</div>
               <h2>Qual é a medida?</h2>
@@ -493,7 +721,7 @@ export default function Site({ id }: { id: string }) {
         )}
         {wheel && (
           <section className="brandDetail">
-            <img src="/14.webp" alt="Detalhe do acabamento da roda" />
+            <Media name={14} />
             <div>
               <div className="eyebrow">Rodas de liga leve</div>
               <h2>Qual aro você procura?</h2>
@@ -523,10 +751,7 @@ export default function Site({ id }: { id: string }) {
         {(!id || id === "galeria" || wheel) && (
           <section className="showcase">
             <div className="banner">
-              <h2>
-                {id === "galeria" ? "Explore por categoria" : "Galeria"}
-                <em>.</em>
-              </h2>
+              <h2>{id === "galeria" ? "Explore por categoria" : "Galeria"}</h2>
               <div className="tabs">
                 {["Veículos", "Rodas"].map((v, i) => (
                   <button
@@ -539,12 +764,12 @@ export default function Site({ id }: { id: string }) {
                 ))}
               </div>
             </div>
-            <div className="mosaic" key={group}>
+            <div className="mosaic" aria-label="Fotos da galeria" key={group}>
               {[0, 1, 2, 3].map((k) => {
                 const i = k + group * 4;
                 return (
                   <button key={i} onClick={() => show(i)}>
-                    <img loading="lazy" src={"/" + pics[i] + ".webp"} alt="" />
+                    <Media name={pics[i]} />
                     <span>{gallery[i]}</span>
                   </button>
                 );
@@ -552,70 +777,41 @@ export default function Site({ id }: { id: string }) {
             </div>
           </section>
         )}
-        {(!id || id === "servicos" || service) && (
-          <section className="wrap workshop">
-            <div className="eyebrow">Oficina</div>
-            <h2>{service ? "Outros serviços" : "Serviços na Djalma"}</h2>
-            {services
-              .filter((s) => s !== service)
-              .map(([k, n, d]) => (
-                <a className="row" key={k} href={link("servicos/" + k)}>
-                  <strong>{n}</strong>
-                  <span>{d}</span>
-                  <ChevronRight />
-                </a>
-              ))}
-            <button className="more" onClick={() => quote("outros serviços")}>
-              Consultar outros serviços
-            </button>
-          </section>
+        {(!id || id === "servicos" || service || id === "nossa-loja") && (
+          <Workshop
+            institutional={id === "nossa-loja"}
+            quote={quote}
+            exclude={service?.[0]}
+          />
         )}
-        {!["privacidade", "termos"].includes(id) && (
-          <section className="wrap dark">
-            <div className="eyebrow">Manaus • Amazonas</div>
-            <h2>Espantalho Pneus</h2>
-            <p>
-              {address}
-              <br />
-              CEP 69050-010
-            </p>
-            {hours && <p>{hours}</p>}
-            <div className="actions">
-              <a className="btn" href={maps}>
-                <MapPin />
-                Google Maps
-              </a>
-              <a className="btn ghost" href={waze}>
-                <Navigation />
-                Waze
-              </a>
-              <button onClick={() => quote("o horário de funcionamento")}>
-                Consultar horários
-              </button>
-              <button
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(address)
-                    .then(() => alert("Endereço copiado"))
-                    .catch(() => prompt("Copie o endereço", address))
-                }
-              >
-                Copiar endereço
-              </button>
-            </div>
-          </section>
-        )}
+        {!["privacidade", "termos"].includes(id) && <Location hours={hours} />}
+        {(id === "como-chegar" || id === "nossa-loja") && <LocationMap />}
       </main>
       <footer>
-        <Logo />
+        <Logo lazy />
+        <a href="/nossa-loja/">Nossa loja</a>
         <a href="/contato/">Contato</a>
         <a href="/privacidade/">Privacidade</a>
-        <a href="/termos/">Termos de uso</a>
+        <a href="/termos/">Termos e créditos</a>
         <a href="https://www.instagram.com/espantalhopneusdjalma/">
-          <Camera size={18} /> Instagram
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            aria-hidden="true"
+          >
+            <rect x="1.5" y="1.5" width="21" height="21" rx="6" />
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="18" cy="6" r="1.35" fill="currentColor" stroke="none" />
+          </svg>{" "}
+          Instagram
         </a>
       </footer>
       <dialog
+        aria-label={photo >= 0 ? "Galeria" : "Solicitar orçamento"}
         className={photo >= 0 ? "lightbox" : "sheet"}
         ref={dlg}
         onClick={(e) => {
@@ -640,11 +836,7 @@ export default function Site({ id }: { id: string }) {
         {photo >= 0 ? (
           <>
             <h2>{gallery[photo]}</h2>
-            <img
-              className="product"
-              src={"/" + pics[photo] + ".webp"}
-              alt={gallery[photo]}
-            />
+            <Media name={pics[photo]} className="product" />
             <div className="actions">
               <button aria-label="Anterior" onClick={() => P((photo + 7) % 8)}>
                 <ChevronLeft />
@@ -654,14 +846,19 @@ export default function Site({ id }: { id: string }) {
               </button>
               <button
                 className="btn"
-                onClick={() => quote("opções da galeria – " + gallery[photo])}
+                onClick={() =>
+                  quote(
+                    (photo < 4 ? "Pneus para " : "Rodas • ") + gallery[photo],
+                    photo < 4 ? 1 : 0,
+                  )
+                }
               >
                 Consultar opções
               </button>
             </div>
           </>
         ) : (
-          <Quote initial={initial} key={rev} item={query} />
+          <Quote value={preset} initial={initial} key={rev} item={query} />
         )}
       </dialog>
     </>

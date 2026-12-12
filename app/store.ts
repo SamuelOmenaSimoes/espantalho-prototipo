@@ -1,23 +1,44 @@
-// Ativar apenas contatos testados e horários confirmados, em Manaus.
+import loja from "./loja.json";
 export const contacts = ["5592981100033"];
-type Hours = [string, string] | null;
-const weekly: Record<number, Hours> = {};
-const exceptions: Record<string, Hours> = {};
-export function status() {
-  const now = new Date().toLocaleString("sv-SE", {
-    timeZone: "America/Manaus",
-  });
-  const [date, time] = now.split(" ");
-  const day = new Date(date + "T12:00:00Z").getUTCDay();
-  const hours = date in exceptions ? exceptions[date] : weekly[day];
-  if (hours === undefined) return "";
-  if (!hours) return "Fechado hoje";
-  const [open, end] = hours;
-  return (
-    (time >= open && time < end ? "Aberto agora" : "Fechado agora") +
-    " · Hoje das " +
-    open +
-    " às " +
-    end
+export { loja };
+export const days = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+];
+export const weekly = Object.values(loja.horarios);
+export const hasSchedule = weekly.some((x) => x.trim());
+export function status(
+  now = new Date(),
+  times = weekly,
+  exceptions: Record<string, string> = loja.excecoes,
+) {
+  const [date, time] = now
+    .toLocaleString("sv-SE", { timeZone: "America/Manaus", hourCycle: "h23" })
+    .split(" ");
+  const i = new Date(date + "T12:00:00Z").getUTCDay();
+  const hours = exceptions[date] ?? times[i];
+  if (!hours) return "";
+  if (hours.toLowerCase() === "fechado") return "Fechado";
+  const shifts = hours.split(",").map((s) =>
+    s
+      .trim()
+      .split("-")
+      .map((h) => h.trim()),
   );
+  if (
+    shifts.some(
+      (pair) =>
+        pair.length !== 2 ||
+        pair.some((h) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)),
+    )
+  )
+    return "";
+  return shifts.some(([a, b]) => time >= a && time < b)
+    ? "Aberto agora"
+    : "Fechado";
 }

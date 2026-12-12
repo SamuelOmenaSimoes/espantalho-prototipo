@@ -24,7 +24,23 @@ export const services = [
     "Troca de óleo",
     "Informe o modelo, o ano e a motorização do seu carro. Peça uma cotação do óleo indicado e consulte a opção de troca do filtro.",
   ],
+  [
+    "balanceamento",
+    "Balanceamento",
+    "Consulte a equipe sobre a verificação do equilíbrio das rodas e dos pneus na unidade Djalma Batista.",
+  ],
+  [
+    "calibragem",
+    "Calibragem",
+    "Consulte a unidade sobre a conferência da pressão indicada para o seu veículo.",
+  ],
 ];
+export const serviceImages: Record<string, string> = {
+  alinhamento: "focus",
+  "troca-de-oleo": "troca-de-oleo",
+  balanceamento: "23",
+  calibragem: "tread",
+};
 export const pages: Record<string, string[]> = {
   "": [
     "Pneus e rodas em Manaus",
@@ -48,7 +64,7 @@ export const pages: Record<string, string[]> = {
   ],
   galeria: [
     "Galeria automotiva",
-    "Explore imagens da rede Espantalho e use sua favorita como referência no orçamento.",
+    "Escolha uma imagem como referência para o orçamento. A equipe confirma as opções disponíveis em Manaus.",
   ],
   "nossa-loja": [
     "Espantalho na Djalma Batista",
@@ -72,7 +88,7 @@ export const pages: Record<string, string[]> = {
   ],
   termos: [
     "Termos de uso",
-    "Imagens ilustrativas. Marcas da rede não garantem disponibilidade na unidade. Preços, compatibilidade, estoque e horários dependem de confirmação pelo atendimento. Uma consulta não reserva produtos nem agenda serviços.",
+    "Imagens ilustrativas. Marcas da rede não garantem disponibilidade na unidade. Preços, compatibilidade, estoque e horários dependem de confirmação pelo atendimento. Uma consulta não reserva produtos nem agenda serviços. As imagens da oficina são ilustrativas.",
   ],
 };
 brands.forEach(

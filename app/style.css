@@ -916,3 +916,45 @@ small {
     font-size: 12px;
   }
 }
+
+/* Identidade da loja Djalma Batista */
+.logo {
+  width: clamp(174px, 14.5vw, 202px);
+  clip-path: inset(1.5% 0.6% round 999px);
+  transition: width .35s;
+}
+.solid .logo {
+  width: 161px;
+}
+header .chat {
+  background: var(--orange);
+  color: #101010;
+  border-color: transparent;
+  font-weight: 800;
+  border-radius: 5px;
+}
+header .chat:is(:hover, :focus-visible) {
+  background: #ffba4a;
+  color: #101010;
+}
+header nav a:hover {
+  color: var(--orange);
+}
+.intro .eyebrow {
+  color: #ffac28;
+}
+.eyebrow::before {
+  width: 25px;
+  height: 1.1em;
+  flex: none;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, var(--orange) 0 44%, transparent 44% 56%, var(--orange) 56% 80%, transparent 80% 92%, var(--orange) 92%);
+}
+footer {
+  border-top: 3px solid var(--orange);
+}
+@media (max-width: 700px) {
+  .logo, .solid .logo {
+    width: clamp(113px, 37vw, 145px);
+  }
+}

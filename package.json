@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node test.mjs",
     "build": "next build --webpack && node protect.mjs",
     "dev": "next dev"
   },
@@ -22,5 +22,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
   }
 }

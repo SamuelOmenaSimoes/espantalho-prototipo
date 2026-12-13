@@ -1,10 +1,10 @@
 "use client";
-import { contacts, status } from "./store";
+import { useMotion, Reviews } from "./motion";
+import { contacts, status, loja } from "./store";
 import { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Menu,
   X,
   MessageCircle,
   Copy,
@@ -32,14 +32,16 @@ const names = [
   "Como chegar",
 ];
 const slides = [
-  ["gt3", "Performance em", "cada quilômetro", "Explorar pneus", "pneus"],
+  ["hero", "Performance em", "cada quilômetro", "Explorar pneus", "pneus"],
   ["roda-porsche", "Seu estilo em", "cada detalhe", "Explorar rodas", "rodas"],
   ["pista", "Precisão em", "cada curva", "Ver serviços", "servicos"],
+  ["gt3", "Na direção", "certa", "Explorar pneus", "pneus"],
 ];
 const mobileSlides = [
-  ["gt3-mobile", "Pneus e rodas", "em Manaus"],
+  ["compartilhar", "Pneus e rodas", "em Manaus"],
   ["roda-porsche-mobile", "Rodas de", "liga leve"],
   ["pista-mobile", "Alinhamento e", "troca de óleo"],
+  ["gt3-mobile"],
 ];
 const gallery = [
   "Passeio",
@@ -67,6 +69,69 @@ function Logo({ lazy = false }: { lazy?: boolean }) {
     </a>
   );
 }
+function BrandOpening() {
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => {
+    if (!playing) return;
+    const dismiss = () => setPlaying(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Tab") dismiss();
+    };
+    if (
+      scrollY > 0 ||
+      location.hash ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      dismiss();
+      return;
+    }
+    try {
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        PerformanceNavigationTiming | undefined;
+      if (
+        sessionStorage.getItem("espantalho-opening") &&
+        navigation?.type !== "reload"
+      ) {
+        dismiss();
+        return;
+      }
+      sessionStorage.setItem("espantalho-opening", "1");
+    } catch {
+      /* A abertura também funciona sem armazenamento local. */
+    }
+    const timer = window.setTimeout(dismiss, 2600);
+    window.addEventListener("scroll", dismiss, { passive: true, once: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", dismiss);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [playing]);
+  if (!playing) return null;
+  return (
+    <button
+      className="brandOpening"
+      aria-label="Pular abertura da Espantalho"
+      onClick={() => setPlaying(false)}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "brandFade") setPlaying(false);
+      }}
+    >
+      <span className="litBadge">
+        <img
+          src="/logo.webp"
+          alt=""
+          width={400}
+          height={140}
+          fetchPriority="high"
+        />
+      </span>
+      <span className="skipOpening">Pular abertura ›</span>
+    </button>
+  );
+}
+
 function Quote({
   item,
   initial,
@@ -229,14 +294,7 @@ function Quote({
   );
 }
 export default function Site({ id }: { id: string }) {
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const m = matchMedia("(max-width:700px)");
-    const update = () => setCompact(m.matches);
-    update();
-    m.addEventListener("change", update);
-    return () => m.removeEventListener("change", update);
-  }, []);
+  useMotion(id);
   const [hours, H] = useState("");
   useEffect(() => {
     H(status());
@@ -272,6 +330,12 @@ export default function Site({ id }: { id: string }) {
     return () => removeEventListener("scroll", f);
   }, []);
 
+  const [ready, preloadSlides] = useState(false);
+  useEffect(() => {
+    if (id) return;
+    const timer = setTimeout(() => preloadSlides(true), 3500);
+    return () => clearTimeout(timer);
+  }, [id]);
   const [paused, stop] = useState(false),
     [group, G] = useState(id.startsWith("rodas") ? 1 : 0);
   const touch = useRef(0);
@@ -297,7 +361,7 @@ export default function Site({ id }: { id: string }) {
         !dlg.current?.open &&
         scrollY < innerHeight * 0.85
       )
-        S((n) => (n + 1) % 3);
+        S((n) => (n + 1) % slides.length);
     }, 6200);
     return () => clearInterval(t);
   }, [slide, id, paused, menu]);
@@ -366,7 +430,15 @@ export default function Site({ id }: { id: string }) {
             ? "waze"
             : el.hasAttribute("data-copy-address")
               ? "copiar_endereco"
-              : "";
+              : el.closest(".lookup form")
+                ? "busca_pneus"
+                : href.startsWith("/servicos/") || el.closest(".job")
+                  ? "interesse_servico"
+                  : /^\/(pneus|rodas)\//.test(href) || el.closest(".mosaic")
+                    ? "interesse_produto"
+                    : el.matches(".request,.dock,button.btn")
+                      ? "orcamento"
+                      : "";
       if (!action) return;
       const w = window as Window & {
         gtag?: (...args: unknown[]) => void;
@@ -381,12 +453,18 @@ export default function Site({ id }: { id: string }) {
     document.addEventListener("click", track, true);
     return () => document.removeEventListener("click", track, true);
   }, []);
-  const show = (i: number) => {
+  const show = (i: number, button: HTMLElement) => {
+    const rect = button.getBoundingClientRect();
+    dlg.current?.style.setProperty(
+      "--origin",
+      rect.left + rect.width / 2 + "px " + (rect.top + rect.height / 2) + "px",
+    );
     P(i);
     dlg.current?.showModal();
   };
   return (
     <>
+      {!id && <BrandOpening />}
       <a className="skip" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -413,7 +491,7 @@ export default function Site({ id }: { id: string }) {
             ) : (
               <a
                 key={s}
-                aria-current={id === s ? "page" : undefined}
+                aria-current={id.split("/")[0] === s ? "page" : undefined}
                 href={link(s)}
               >
                 {names[i]}
@@ -440,65 +518,84 @@ export default function Site({ id }: { id: string }) {
           className="toggle"
           onClick={() => M(!menu)}
         >
-          {menu ? <X /> : <Menu />}
+          <i aria-hidden="true" />
         </button>
       </header>
       <main id="conteudo">
+        <noscript>
+          <a
+            className="fallback"
+            href={chat("Gostaria de solicitar um orçamento.")}
+          >
+            Solicitar orçamento pelo WhatsApp ↗
+          </a>
+        </noscript>
         {!id ? (
           <section
             className={"hero" + (paused ? " paused" : "")}
             onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
             onTouchEnd={(e) => {
               const dx = e.changedTouches[0].clientX - touch.current;
-              if (Math.abs(dx) > 65) S((slide + (dx < 0 ? 1 : 2)) % 3);
+              if (Math.abs(dx) > 65)
+                S((slide + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
             }}
           >
-            {slides.map(([src], i) => (
-              <picture key={src}>
-                <source
-                  media="(max-width: 700px)"
-                  width={810}
-                  height={1440}
-                  srcSet={"/" + mobileSlides[i][0] + ".webp"}
-                />
-                <img
-                  className={"heroPic" + (i === slide ? " active" : "")}
-                  alt={
-                    [
-                      "Porsche 911 GT3 preto com faixa dourada sobre o capô",
-                      "Roda prateada de cinco raios com o brasão da Porsche",
-                      "Porsche 911 branco de competição fazendo uma curva em Road Atlanta",
-                    ][i]
-                  }
-                  aria-hidden={i !== slide}
-                  width={1920}
-                  height={1080}
-                  src={"/" + src + ".webp"}
-                  fetchPriority={i ? "low" : "high"}
-                />
-              </picture>
-            ))}
+            {slides.map(([src], i) =>
+              i === 0 || ready || slide === i ? (
+                <picture key={src}>
+                  <source
+                    media="(max-width: 700px)"
+                    width={810}
+                    height={1440}
+                    srcSet={"/" + mobileSlides[i][0] + ".webp"}
+                  />
+                  <img
+                    className={"heroPic" + (i === slide ? " active" : "")}
+                    alt={
+                      [
+                        "Roda dianteira de um Porsche cinza sob luz dourada",
+                        "Roda prateada de cinco raios com o brasão da Porsche",
+                        "Porsche 911 branco de competição fazendo uma curva em Road Atlanta",
+                        "Porsche 911 GT3 preto com faixa dourada sobre o capô",
+                      ][i]
+                    }
+                    aria-hidden={i !== slide}
+                    width={1920}
+                    height={1080}
+                    src={"/" + src + ".webp"}
+                    fetchPriority={i ? "low" : "high"}
+                  />
+                </picture>
+              ) : null,
+            )}
             <button className="skip" onClick={() => stop(!paused)}>
               {paused ? "Retomar slides" : "Pausar slides"}
             </button>
             <div className="intro">
               <div className="eyebrow">
+                <b className="stripes" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </b>
                 <span className="wideText">Djalma Batista • Manaus, AM</span>
                 <span className="compactText">Espantalho · Djalma Batista</span>
               </div>
-              <h1>
-                <span className="wideText">
-                  {a}
-                  <br />
-                  {b}
-                  <em>.</em>
-                </span>
-                <span className="compactText">
-                  {mobileSlides[slide][1]}
-                  <br />
-                  {mobileSlides[slide][2]}
+              <h1 key={slide}>
+                <span>
+                  <b>{a}</b>
+                </span>{" "}
+                <span>
+                  <b>
+                    {b}
+                    <em>.</em>
+                  </b>
                 </span>
               </h1>
+              <p>
+                Pneus, rodas e serviços automotivos em Manaus. Encontre a opção
+                ideal para o seu veículo.
+              </p>
               <div className="heroLinks">
                 <a className="explore btn ghost" href={link(url)}>
                   {label}
@@ -508,7 +605,7 @@ export default function Site({ id }: { id: string }) {
                   onClick={() =>
                     slide === 2
                       ? window.location.assign("/orcamento/")
-                      : quote(slide === 0 ? "Pneus" : "Rodas")
+                      : quote(slide === 1 ? "Rodas" : "Pneus")
                   }
                 >
                   Solicitar orçamento
@@ -517,7 +614,7 @@ export default function Site({ id }: { id: string }) {
             </div>
           </section>
         ) : (
-          <section className="mast">
+          <section className="mast" data-route={id}>
             <Media
               above
               name={
@@ -575,7 +672,23 @@ export default function Site({ id }: { id: string }) {
         {service && <ServiceInfo slug={service[0]} />}
         {id === "nossa-loja" && (
           <>
-            <RealImage slot="fachada" />
+            {loja.fotos.recepcao && loja.fotos.miniaturas && (
+              <section className="wrap lounge">
+                <div className="eyebrow">Djalma Batista</div>
+                <h2>
+                  Uma pausa entre carros<em>.</em>
+                </h2>
+                <div className="interiors">
+                  <RealImage slot="recepcao" />
+                  <RealImage slot="miniaturas" />
+                  <RealImage slot="decoracao" />
+                </div>
+                <p>
+                  Na recepção, uma coleção de miniaturas acompanha quem espera
+                  pelo carro.
+                </p>
+              </section>
+            )}
             <StoreInfo />
             <RealImage slot="equipe" />
           </>
@@ -587,7 +700,14 @@ export default function Site({ id }: { id: string }) {
               <div className="credits">
                 <h2>Créditos das fotos</h2>
                 <p>
-                  <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_wheel_up_(50325456517).jpg">Porsche 911 wheel up</a> — Osajus Photography · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> (Wikimedia Commons, recortes para celular e desktop).
+                  <a href="https://commons.wikimedia.org/wiki/File:Porsche_911_wheel_up_(50325456517).jpg">
+                    Porsche 911 wheel up
+                  </a>{" "}
+                  — Osajus Photography ·{" "}
+                  <a href="https://creativecommons.org/licenses/by/2.0/">
+                    CC BY 2.0
+                  </a>{" "}
+                  (Wikimedia Commons, recortes para celular e desktop).
                 </p>
                 <p>
                   Fotos ilustrativas de outros locais, redimensionadas e
@@ -640,7 +760,6 @@ export default function Site({ id }: { id: string }) {
         {(!id || id === "pneus") && <Search onQuote={quote} />}
         {!id && (
           <>
-            <Makers />
             <section className="collection" aria-label="Pneus e rodas">
               <h2>Pneus e rodas</h2>
               <p>Explore as linhas e consulte a disponibilidade na unidade.</p>
@@ -650,12 +769,18 @@ export default function Site({ id }: { id: string }) {
                     <Media name={i ? 14 : "pneus-reais"} />
                     <h2>
                       {v}
-                      <small>Explorar coleção</small>
+                      <span>
+                        {i
+                          ? "Escolha o acabamento das suas rodas."
+                          : "Encontre a medida para o seu carro."}
+                      </span>
+                      <small>Explorar coleção ↗</small>
                     </h2>
                   </a>
                 ))}
               </div>
             </section>
+            <Makers />
           </>
         )}
         {id === "orcamento" && (
@@ -757,7 +882,14 @@ export default function Site({ id }: { id: string }) {
                   <button
                     key={v}
                     aria-pressed={group === i}
-                    onClick={() => G(i)}
+                    onClick={() => {
+                      if (
+                        document.startViewTransition &&
+                        !matchMedia("(prefers-reduced-motion:reduce)").matches
+                      )
+                        document.startViewTransition(() => G(i));
+                      else G(i);
+                    }}
                   >
                     {v}
                   </button>
@@ -768,7 +900,7 @@ export default function Site({ id }: { id: string }) {
               {[0, 1, 2, 3].map((k) => {
                 const i = k + group * 4;
                 return (
-                  <button key={i} onClick={() => show(i)}>
+                  <button key={i} onClick={(e) => show(i, e.currentTarget)}>
                     <Media name={pics[i]} />
                     <span>{gallery[i]}</span>
                   </button>
@@ -784,8 +916,73 @@ export default function Site({ id }: { id: string }) {
             exclude={service?.[0]}
           />
         )}
+        {!id && (
+          <>
+            <Reviews />
+            {loja.fotos.oficina && (
+              <a className="unitPhoto" href="/nossa-loja/">
+                <RealImage slot="oficina" />
+                <span>Conheça a unidade ↗</span>
+              </a>
+            )}
+          </>
+        )}
+        {id === "pneus" && loja.fotos.expositor && (
+          <section className="wrap displayPhoto">
+            <RealImage slot="expositor" />
+            <div>
+              <div className="eyebrow">Na loja</div>
+              <h2>
+                Pneus e rodas na Djalma Batista<em>.</em>
+              </h2>
+              <a className="btn" href="/como-chegar/">
+                Como chegar ↗
+              </a>
+            </div>
+          </section>
+        )}
+        {id === "como-chegar" && loja.fotos.fachada && (
+          <section className="wrap displayPhoto street">
+            <RealImage slot="fachada" />
+            <div>
+              <h2>
+                Reconheça a entrada<em>.</em>
+              </h2>
+              <p>
+                Procure o painel amarelo da Continental acima da entrada da
+                Espantalho Pneus, na Av. Djalma Batista, 369.
+              </p>
+            </div>
+          </section>
+        )}
         {!["privacidade", "termos"].includes(id) && <Location hours={hours} />}
         {(id === "como-chegar" || id === "nossa-loja") && <LocationMap />}
+        {!id && (
+          <>
+            <section className="finish">
+              <h2>
+                Seu próximo quilômetro
+                <br /> começa aqui<em>.</em>
+              </h2>
+              <p>
+                Fale com nossa equipe e encontre a melhor opção para o seu
+                veículo.
+              </p>
+              <a
+                className="btn"
+                {...external}
+                href={chat("Gostaria de solicitar um orçamento.")}
+              >
+                <MessageCircle />
+                Solicitar orçamento pelo WhatsApp
+              </a>
+            </section>
+            <button className="btn dock" onClick={() => quote()}>
+              <MessageCircle />
+              Solicitar orçamento
+            </button>
+          </>
+        )}
       </main>
       <footer>
         <Logo lazy />
@@ -814,6 +1011,12 @@ export default function Site({ id }: { id: string }) {
         aria-label={photo >= 0 ? "Galeria" : "Solicitar orçamento"}
         className={photo >= 0 ? "lightbox" : "sheet"}
         ref={dlg}
+        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - touch.current;
+          if (photo >= 0 && Math.abs(dx) > 60)
+            P((photo + (dx < 0 ? 1 : 7)) % 8);
+        }}
         onClick={(e) => {
           if (
             e.target === dlg.current &&
@@ -844,17 +1047,17 @@ export default function Site({ id }: { id: string }) {
               <button aria-label="Próxima" onClick={() => P((photo + 1) % 8)}>
                 <ChevronRight />
               </button>
-              <button
+              <a
                 className="btn"
-                onClick={() =>
-                  quote(
-                    (photo < 4 ? "Pneus para " : "Rodas • ") + gallery[photo],
-                    photo < 4 ? 1 : 0,
-                  )
-                }
+                {...external}
+                href={chat(
+                  "Quero algo parecido com a foto de " +
+                    gallery[photo] +
+                    " da galeria. Quais opções vocês têm?",
+                )}
               >
-                Consultar opções
-              </button>
+                Quero algo parecido
+              </a>
             </div>
           </>
         ) : (

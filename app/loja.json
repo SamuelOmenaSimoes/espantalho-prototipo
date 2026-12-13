@@ -13,7 +13,45 @@
   "formasPagamento": [],
   "garantia": "",
   "anosLoja": "",
-  "google": { "nota": "", "total": "", "url": "", "avaliacoes": [] },
+  "google": {
+    "nota": "",
+    "total": "",
+    "url": "",
+    "avaliacoes": []
+  },
   "equipe": [],
-  "fotos": { "fachada": null, "equipe": null, "oficina": null }
+  "fotos": {
+    "fachada": {
+      "src": "/imagens-reais/fachada.webp",
+      "width": 1080,
+      "height": 1522,
+      "alt": "Fachada da Espantalho Pneus com o painel amarelo da Continental"
+    },
+    "equipe": null,
+    "oficina": {
+      "src": "/imagens-reais/oficina.webp",
+      "width": 1920,
+      "height": 1246,
+      "alt": "Entrada da oficina com três rampas e setas amarelas no piso"
+    },
+    "recepcao": {
+      "src": "/imagens-reais/recepcao.webp",
+      "width": 1440,
+      "height": 933,
+      "alt": "Poltronas da recepção junto à vitrine de miniaturas"
+    },
+    "miniaturas": {
+      "src": "/imagens-reais/miniaturas.webp",
+      "width": 1080,
+      "height": 1392,
+      "alt": "Coleção de carros em miniatura na vitrine iluminada"
+    },
+    "expositor": null,
+    "decoracao": {
+      "src": "/imagens-reais/decoracao.webp",
+      "width": 1080,
+      "height": 1377,
+      "alt": "Miniatura vermelha de carro de corrida na coluna da loja"
+    }
+  }
 }

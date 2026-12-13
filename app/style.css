@@ -1,7 +1,7 @@
 :root {
   --motion: 180ms ease;
   --body: "Manrope Variable", sans-serif;
-  --display: BarlowDisplay, sans-serif;
+  --display: var(--body);
   --radius: var(--s3);
   --radius-chat: var(--s5);
   --orange: #ffa419;
@@ -1429,12 +1429,6 @@ button:focus-visible {
   }
 }
 
-@font-face {
-  font-family: BarlowDisplay;
-  src: url("/barlow.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
 .compactText {
   display: none;
 }

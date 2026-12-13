@@ -13,4 +13,4 @@ Sem SITE_URL, a prévia permanece fora da indexação. No build destinado à ind
 - Confirme os contatos em app/store.ts e a lista de marcas e serviços em app/data.ts. A foto de troca de óleo usa a imagem automotiva geral até ser fornecida uma específica.
 - O rastreamento de cliques usa gtag ou dataLayer quando disponíveis. Nenhum identificador foi instalado.
 
-Para importar as fotos da unidade, execute node fotos.mjs PASTA antes do build. A ordem dos arquivos numerados de 1 a 5 é fachada, miniaturas, entrada da oficina, recepção e expositores. O script gera WebP e registra as dimensões em app/loja.json.
+Para importar as fotos da unidade, execute node fotos.mjs PASTA antes do build. A ordem dos arquivos numerados de 1 a 5 é fachada, miniaturas, entrada da oficina, recepção e decoração. O script gera WebP e registra as dimensões em app/loja.json.

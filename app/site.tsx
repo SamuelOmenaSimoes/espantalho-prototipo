@@ -617,6 +617,7 @@ export default function Site({ id }: { id: string }) {
                 <div className="interiors">
                   <RealImage slot="recepcao" />
                   <RealImage slot="miniaturas" />
+                  <RealImage slot="decoracao" />
                 </div>
                 <p>
                   Na recepção, uma coleção de miniaturas acompanha quem espera

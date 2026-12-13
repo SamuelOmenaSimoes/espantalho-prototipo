@@ -13,7 +13,7 @@ const photos = [
   ["miniaturas", "Coleção de carros em miniatura na vitrine iluminada"],
   ["oficina", "Entrada da oficina com três rampas e setas amarelas no piso"],
   ["recepcao", "Poltronas da recepção junto à vitrine de miniaturas"],
-  ["expositor", "Expositores Continental e General Tire com pneus e rodas"],
+  ["decoracao", "Miniatura vermelha de carro de corrida na coluna da loja"],
 ];
 mkdirSync("public/imagens-reais", { recursive: true });
 for (const [i, [slot, alt]] of photos.entries()) {
@@ -23,7 +23,7 @@ for (const [i, [slot, alt]] of photos.entries()) {
   if (!file) throw Error("Foto ausente: " + (i + 1));
   const src = "/imagens-reais/" + slot + ".webp";
   const { width, height } = await sharp(file)
-    .rotate()
+    .rotate().resize({width:slot==="oficina"?1920:1440,withoutEnlargement:true})
     .webp({ quality: 86 })
     .toFile("public" + src);
   store.fotos[slot] = { src, width, height, alt };

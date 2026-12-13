@@ -37,7 +37,7 @@ export const services = [
 ];
 export const serviceImages: Record<string, string> = {
   alinhamento: "focus",
-  "troca-de-oleo": "troca-de-oleo",
+  "troca-de-oleo": "hero",
   balanceamento: "23",
   calibragem: "tread",
 };

@@ -29,11 +29,16 @@ for (const path of fs
   );
   if (
     path.endsWith("index.html") &&
-    !/^(pneus\/.+\/|termos|privacidade|orcamento|_)/.test(path)
+    !/^(pneus\/.+\/|termos|privacidade|orcamento|404|_)/.test(path)
   )
     urls.push(path.replace("index.html", ""));
 }
-fs.writeFileSync("out/robots.txt","User-agent: *\nDisallow: /\n")
+fs.writeFileSync(
+  "out/robots.txt",
+  base
+    ? `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`
+    : "User-agent: *\nDisallow: /\n",
+);
 if (base)
   fs.writeFileSync(
     "out/sitemap.xml",

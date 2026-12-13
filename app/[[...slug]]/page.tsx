@@ -19,7 +19,12 @@ export async function generateMetadata({ params }: Props) {
     title,
     description,
     alternates: url ? { canonical: url } : undefined,
-    robots: { index: false, follow: false },
+    robots: {
+      index:
+        !!process.env.SITE_URL &&
+        !/^(pneus\/.+|termos|privacidade|orcamento)/.test(id),
+      follow: !!process.env.SITE_URL,
+    },
     twitter: {
       card: "summary_large_image",
       title,
@@ -74,6 +79,24 @@ export default async function Page({ params }: Props) {
   };
   return (
     <>
+      {!id && (
+        <link
+          rel="preload"
+          as="image"
+          href="/compartilhar.webp"
+          media="(max-width: 700px)"
+          fetchPriority="high"
+        />
+      )}
+      {!id && (
+        <link
+          rel="preload"
+          as="image"
+          href="/hero.webp"
+          media="(min-width: 701px)"
+          fetchPriority="high"
+        />
+      )}
       {!id && (
         <script
           type="application/ld+json"

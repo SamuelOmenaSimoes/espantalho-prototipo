@@ -15,5 +15,12 @@
   "anosLoja": "",
   "google": { "nota": "", "total": "", "url": "", "avaliacoes": [] },
   "equipe": [],
-  "fotos": { "fachada": null, "equipe": null, "oficina": null }
+  "fotos": {
+    "fachada": null,
+    "equipe": null,
+    "oficina": null,
+    "recepcao": null,
+    "miniaturas": null,
+    "expositor": null
+  }
 }

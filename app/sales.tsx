@@ -11,7 +11,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
-import { brands, services, address, maps, waze } from "./data";
+import { serviceImages, brands, services, address, maps, waze } from "./data";
 import { contacts, days, weekly, hasSchedule, loja } from "./store";
 export const chat = (request: string) =>
   "https://wa.me/" +
@@ -34,13 +34,13 @@ export function Search({
 }) {
   const [mode, M] = useState(0),
     [measure, F] = useState(["", "", ""]),
-    [car, C] = useState("");
+    [car, C] = useState(["", "", ""]);
   return (
     <section className="lookup" id="consulta">
       <div className="lookupHead">
         <div className="eyebrow">Espantalho Pneus</div>
         <h2>
-          Qual pneu você procura<em>?</em>
+          Encontre o pneu ideal<em>.</em>
         </h2>
       </div>
       <div className="tabs">
@@ -60,7 +60,7 @@ export function Search({
             mode === 0
               ? measure[0] + "/" + measure[1] + " R" + measure[2]
               : mode === 1
-                ? car.trim()
+                ? car.map((v) => v.trim()).join(" ")
                 : "",
           );
         }}
@@ -93,17 +93,24 @@ export function Search({
             ))}
           </div>
         ) : mode === 1 ? (
-          <label>
-            Modelo, ano e versão
-            <input
-              value={car}
-              onChange={(e) => C(e.target.value)}
-              required
-              pattern=".*\S.*"
-              maxLength={64}
-              placeholder="Ex. HB20 2021 1.0"
-            />
-          </label>
+          <div className="sizes">
+            {["Marca", "Modelo", "Ano"].map((field, i) => (
+              <label key={field}>
+                {field}
+                <input
+                  required
+                  value={car[i]}
+                  inputMode={i === 2 ? "numeric" : "text"}
+                  pattern={i === 2 ? "[0-9]{4}" : ".*\\S.*"}
+                  maxLength={i === 2 ? 4 : 40}
+                  placeholder={["Hyundai", "HB20", "2021"][i]}
+                  onChange={(e) =>
+                    C(car.map((v, k) => (k === i ? e.target.value : v)))
+                  }
+                />
+              </label>
+            ))}
+          </div>
         ) : (
           <div className="guide">
             <strong>
@@ -116,7 +123,7 @@ export function Search({
           </div>
         )}
         <button className="btn">
-          {mode === 2 ? "Pedir ajuda" : "Continuar orçamento"}
+          {mode === 2 ? "Pedir ajuda" : "Consultar disponibilidade"}
         </button>
       </form>
       {mode !== 2 && (
@@ -145,23 +152,28 @@ export function Search({
 }
 export function Makers() {
   return (
-    <section className="makers" aria-label="Marcas da rede">
-      {brands.map((name, i) => (
-        <a
-          key={name}
-          href={"/pneus/" + name.toLowerCase() + "/"}
-          aria-label={"Consultar " + name}
-        >
-          <span>
-            <img
-              width={640}
-              height={414}
-              loading="lazy"
-              alt={"Logotipo " + name}
-              src={"/marca-" + (i + 2) + ".webp"}
-            />
-          </span>
-        </a>
+    <section className="belt" aria-label="Marcas da rede">
+      {[0, 1].map((copy) => (
+        <div key={copy} className="makers" aria-hidden={!!copy}>
+          {brands.map((name, i) => (
+            <a
+              key={name}
+              tabIndex={copy ? -1 : 0}
+              href={"/pneus/" + name.toLowerCase() + "/"}
+              aria-label={"Consultar " + name}
+            >
+              <span>
+                <img
+                  width={640}
+                  height={414}
+                  loading="lazy"
+                  alt={"Logotipo " + name}
+                  src={"/marca-" + (i + 2) + ".webp"}
+                />
+              </span>
+            </a>
+          ))}
+        </div>
       ))}
     </section>
   );
@@ -176,44 +188,54 @@ export function Workshop({
   institutional?: boolean;
 }) {
   const list = services.filter((s) => s[0] !== exclude);
-  const captions: Record<string, string> = {
-    alinhamento: "Verificação dos ângulos das rodas.",
-    "troca-de-oleo": "Lubrificação conforme o motor do veículo.",
-    balanceamento: "Equilíbrio do conjunto roda e pneu.",
-    calibragem: "Pressão adequada ao eixo e à carga.",
-  };
+  const [selected, select] = useState(list[0][0]);
   return (
-    <section className={"shop cards" + (institutional ? " institution" : "")}>
-      <div className="servicePic">
-        {/* Substituir o alinhador ilustrativo por foto real da oficina em loja.json. */}
-        {loja.fotos.oficina ? (
-          <RealImage slot="oficina" />
-        ) : (
-          <Media name={exclude === "alinhamento" ? "troca-de-oleo" : "focus"} />
-        )}
-      </div>
+    <section className="shop studio">
       <div>
         <div className="eyebrow">Oficina • Djalma Batista</div>
-        <h2>{exclude ? "Outros serviços" : "Serviços automotivos"}</h2>
-        <div className="serviceGrid">
-          {list.map(([key, name, desc]) => (
-            <article key={key} className="serviceLine">
-              <h3>{name}</h3>
-              <p>{captions[key]}</p>
+        <h2>
+          {exclude ? "Outros serviços" : "Serviços para seu veículo"}
+          <em>.</em>
+        </h2>
+        {list.map(([key, name, desc], i) => (
+          <details
+            className="job"
+            key={key}
+            open={selected === key}
+            onPointerEnter={(e) => {
+              if (
+                e.pointerType === "mouse" &&
+                matchMedia("(min-width:1021px)").matches
+              )
+                select(key);
+            }}
+          >
+            <summary
+              onClick={(e) => {
+                e.preventDefault();
+                select(
+                  selected === key && matchMedia("(max-width:1020px)").matches
+                    ? ""
+                    : key,
+                );
+              }}
+            >
+              <small>0{i + 1}</small>
+              {name}
+              <ChevronDown />
+            </summary>
+            <div>
+              <Media name={serviceImages[key]} className="mobileJob" />
+              <p>{desc}</p>
               <div className="actions">
                 <button className="btn" onClick={() => quote(name)}>
                   Pedir orçamento
                 </button>
-                <a
-                  aria-label={"Ver serviço de " + name}
-                  href={"/servicos/" + key + "/"}
-                >
-                  Ver serviço
-                </a>
+                <a href={"/servicos/" + key + "/"}>Ver serviço ↗</a>
               </div>
-            </article>
-          ))}
-        </div>
+            </div>
+          </details>
+        ))}
         <a
           className="other"
           {...external}
@@ -221,6 +243,19 @@ export function Workshop({
         >
           Consultar outros serviços
         </a>
+      </div>
+      <div className="servicePic">
+        {institutional && loja.fotos.oficina ? (
+          <RealImage slot="oficina" />
+        ) : (
+          list.map(([key]) => (
+            <Media
+              key={key}
+              name={serviceImages[key]}
+              className={(selected || list[0][0]) === key ? "chosen" : ""}
+            />
+          ))
+        )}
       </div>
     </section>
   );

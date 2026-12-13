@@ -69,6 +69,69 @@ function Logo({ lazy = false }: { lazy?: boolean }) {
     </a>
   );
 }
+function BrandOpening() {
+  const [playing, setPlaying] = useState(true);
+  useEffect(() => {
+    if (!playing) return;
+    const dismiss = () => setPlaying(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Tab") dismiss();
+    };
+    if (
+      scrollY > 0 ||
+      location.hash ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      dismiss();
+      return;
+    }
+    try {
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        PerformanceNavigationTiming | undefined;
+      if (
+        sessionStorage.getItem("espantalho-opening") &&
+        navigation?.type !== "reload"
+      ) {
+        dismiss();
+        return;
+      }
+      sessionStorage.setItem("espantalho-opening", "1");
+    } catch {
+      /* A abertura também funciona sem armazenamento local. */
+    }
+    const timer = window.setTimeout(dismiss, 2600);
+    window.addEventListener("scroll", dismiss, { passive: true, once: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", dismiss);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [playing]);
+  if (!playing) return null;
+  return (
+    <button
+      className="brandOpening"
+      aria-label="Pular abertura da Espantalho"
+      onClick={() => setPlaying(false)}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "brandFade") setPlaying(false);
+      }}
+    >
+      <span className="litBadge">
+        <img
+          src="/logo.webp"
+          alt=""
+          width={400}
+          height={140}
+          fetchPriority="high"
+        />
+      </span>
+      <span className="skipOpening">Pular abertura ›</span>
+    </button>
+  );
+}
+
 function Quote({
   item,
   initial,
@@ -401,6 +464,7 @@ export default function Site({ id }: { id: string }) {
   };
   return (
     <>
+      {!id && <BrandOpening />}
       <a className="skip" href="#conteudo">
         Pular para o conteúdo
       </a>
